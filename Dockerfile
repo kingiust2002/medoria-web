@@ -64,11 +64,15 @@ RUN rm -rf /usr/local/lib/node_modules/npm \
     /usr/local/bin/npm \
     /usr/local/bin/npx
 
-# Pull in Debian security fixes until the Node base image is rebuilt with them:
-# libpcre2 (CVE-2026-86145, -89157, -89161) and perl-base 5.36.0-7+deb12u4
-# (CVE-2026-13221, -42496, -42497, -48962, -8376, -57432, -57433).
+# Pull in Debian security fixes until the Node base image is rebuilt with them.
+# A full `apt-get upgrade` (not a hand-maintained package list) installs every
+# pending bookworm security update, so the Trivy HIGH/CRITICAL gate keeps
+# passing as new advisories land instead of re-breaking CI each time one does
+# (the previous surgical list covered only libpcre2/perl-base and went stale
+# when apt, glibc, util-linux, pam, zlib and zstd fixes were published). It
+# stays within the pinned bookworm release and installs no new packages.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends --only-upgrade libpcre2-8-0 perl-base \
+    && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd --system --gid 1001 nodejs \
